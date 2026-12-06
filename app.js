@@ -51,10 +51,17 @@ function openJob(id){const j=J.find(x=>x.id==id);if(!j)return;history.replaceSta
  const rows=[];[].concat(j.phone||[]).forEach(p=>rows.push(`<div class="ct"><div><small>Phone</small><b>${esc(p)}</b></div><a class="btn o sm" href="tel:${esc(p)}">Call</a><button class="btn o sm" onclick="cp('${esc(p)}',this)">Copy</button></div>`));
  if(j.email)rows.push(`<div class="ct"><div><small>Email</small><b>${esc(j.email)}</b></div><a class="btn o sm" href="mailto:${esc(j.email)}?subject=${encodeURIComponent('Application: '+j.role)}">Email</a><button class="btn o sm" onclick="cp('${esc(j.email)}',this)">Copy</button></div>`);
  const own=LIVE&&user;
+const ph=[].concat(j.phone||[]);const act=[];
+ if(j.link)act.push(`<a class="btn" id="ap" href="${esc(j.link)}" target="_blank" rel="noopener nofollow">Apply</a>`);
+ if(ph[0])act.push(`<a class="btn o" id="cl" href="tel:${esc(ph[0])}">Call</a>`);
+ if(j.email)act.push(`<a class="btn o" id="em2" href="mailto:${esc(j.email)}?subject=${encodeURIComponent('Application: '+j.role)}">Email</a>`);
+ const nocon=(!ph.length&&!j.email)?`<p class="note" id="nocon">No phone or email is published for this job. Use Apply to go to the official page.</p>`:'';
  $('#sheet').innerHTML=`<button class="x" onclick="closeM()" aria-label="Close">&times;</button><h2>${esc(j.role)}</h2><div class="emp">${esc(j.employer)}</div>
+ <div class="acts">${act.join('')}</div>${nocon}
  <dl class="kv"><dt>Location</dt><dd>${esc(j.city)}, ${esc(j.state)}</dd><dt>Pay</dt><dd>${j.pay?esc(j.pay):'Not stated'}</dd><dt>Job type</dt><dd>${esc(j.type)}</dd><dt>Category</dt><dd>${esc(j.category)}</dd><dt>Freshers</dt><dd>${j.fresher?'Welcome':'Experience preferred'}</dd>${j.deadline?`<dt>Date / last date</dt><dd>${esc(j.deadline)}</dd>`:''}<dt>Posted</dt><dd>${ago(j.posted)}</dd></dl>
- ${j.description?`<p class="desc">${esc(j.description)}</p>`:''}${rows.length?`<h4 style="margin:6px 0">How to apply</h4>${rows.join('')}`:''}
- ${j.link?`<p class="note"><a href="${esc(j.link)}" target="_blank" rel="noopener nofollow">Official site</a>${j.link2?` · <a href="${esc(j.link2)}" target="_blank" rel="noopener nofollow">Official notice (PDF)</a>`:''}</p>`:''}
+ ${rows.length?`<h4 style="margin:6px 0">Contact</h4>${rows.join('')}`:''}
+ ${j.link2?`<p class="note"><a href="${esc(j.link2)}" target="_blank" rel="noopener nofollow">Official notice (PDF)</a></p>`:''}
+ ${j.description?`<details class="dsc"><summary>Show full description</summary><p class="desc">${esc(j.description)}</p></details>`:''}
  ${LIVE?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn o sm" onclick="toggleSave('${esc(j.id)}',this)">${saved.has(j.id)?'Saved':'Save job'}</button><button class="btn o sm" onclick="markApplied('${esc(j.id)}',this)">${applied.has(j.id)?'Applied':'I applied'}</button></div>`:''}
  ${j.notice?`<div class="warn"><b>Note.</b> ${esc(j.notice)}</div>`:''}<div class="warn"><b>Stay safe.</b> Never pay money for a job. Genuine employers do not ask for fees.</div>`;
  $('#m').classList.add('on')}
