@@ -48,7 +48,7 @@ function home(){
  document.querySelectorAll('[data-b]').forEach(e=>e.onchange=()=>{F[e.dataset.b]=e.checked;draw()});document.querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{e.checked?F.cats.add(e.dataset.c):F.cats.delete(e.dataset.c);draw()});document.querySelectorAll('[name=post]').forEach(e=>e.onchange=()=>{F.post=+e.value;draw()});$('#clr').onclick=()=>{Object.assign(F,{q:'',loc:'',cat:'',fresher:false,type:new Set(),post:0,pay:false,ph:false,em:false,on:false,soon:false,cats:new Set()});home()};$('#fb').onclick=()=>$('#side').classList.toggle('open');draw()}
 /* ---------- detail ---------- */
 async function cp(t,b){try{await navigator.clipboard.writeText(t)}catch(e){const i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}
-function openJob(id){const j=J.find(x=>x.id==id);if(!j)return;try{const v=new Set(JSON.parse(localStorage.jitv||'[]'));v.add(id);localStorage.jitv=JSON.stringify([...v].slice(-300))}catch(e){}history.replaceState(null,'','#job-'+id);
+function openJob(id){const j=J.find(x=>x.id==id);if(!j)return;try{const v=new Set(JSON.parse(localStorage.jitv||'[]'));v.add(id);localStorage.jitv=JSON.stringify([...v].slice(-300))}catch(e){}if(location.hash!=='#job-'+id){history.pushState(null,'','#job-'+id);window._jp=1}
  const ph=[].concat(j.phone||[]),mail=j.email?`mailto:${esc(j.email)}?subject=${encodeURIComponent('Application: '+j.role)}`:'';
  const opt=[];
  if(j.link)opt.push(`<div class="ho"><div class="hl">Apply online</div><a class="btn" id="ap" href="${esc(j.link)}" target="_blank" rel="noopener nofollow">Open the official page</a></div>`);
@@ -63,17 +63,17 @@ function openJob(id){const j=J.find(x=>x.id==id);if(!j)return;try{const v=new Se
  ${LIVE?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn o sm" onclick="toggleSave('${esc(j.id)}',this)">${saved.has(j.id)?'Saved':'Save job'}</button><button class="btn o sm" onclick="markApplied('${esc(j.id)}',this)">${applied.has(j.id)?'Applied':'I applied'}</button></div>`:''}
  ${j.notice?`<div class="warn"><b>Note.</b> ${esc(j.notice)}</div>`:''}<div class="warn"><b>Stay safe.</b> Never pay money for a job. Genuine employers do not ask for fees.</div>`;
  $('#sheet').scrollTop=0;$('#m').classList.add('on')}
-function closeM(){$('#m').classList.remove('on');if(location.hash.startsWith('#job-'))history.replaceState(null,'','#/')}
+function closeM(){$('#m').classList.remove('on');if(location.hash.startsWith('#job-')){if(window._jp){window._jp=0;history.back()}else history.replaceState(null,'','#/')}}
 $('#m').onclick=e=>{if(e.target.id=='m')closeM()};document.onkeydown=e=>{if(e.key=='Escape')closeM()};
 async function need(){if(user)return true;signinModal();return false}
 async function toggleSave(id,b){if(!await need())return;if(saved.has(id)){await sb.from('saved_jobs').delete().eq('job_id',id);saved.delete(id);b.textContent='Save job'}else{await sb.from('saved_jobs').insert({user_id:user.id,job_id:id});saved.add(id);b.textContent='Saved'}}
 async function markApplied(id,b){if(!await need())return;if(applied.has(id))return;await sb.from('applied_jobs').insert({user_id:user.id,job_id:id});applied.set(id,'Applied');b.textContent='Applied'}
 /* ---------- auth ---------- */
 function signinModal(gate){
- $('#sheet').innerHTML=(gate?'<img src="logo.png" alt="" style="height:44px;margin-bottom:8px"><h2>Welcome to JobIsThere</h2><p class="note">Sign in once to see verified jobs, save them and track your applications.</p>':'<button class="x" onclick="closeM()">&times;</button><h2>Sign in</h2><p class="note">Sign in to save jobs, track applications, store your profile and resume, and get alerts.</p>')+`
+ $('#sheet').innerHTML=(gate?'<img src="logo.png" alt="" style="height:64px;margin-bottom:10px"><h2>Welcome to JobIsThere</h2><p class="note">Verified jobs in Andhra Pradesh and Telangana, with official contacts. Sign in once to see them, save them and track your applications.</p>':'<button class="x" onclick="closeM()">&times;</button><h2>Sign in</h2><p class="note">Sign in to save jobs, track applications, store your profile and resume, and get alerts.</p>')+`
  <button class="gbtn" onclick="google()"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
  <div class="fld"><label>Or get a code by email</label><input id="em" type="email" placeholder="you@example.com"></div><button class="btn" id="sc">Send code</button><div id="cd"></div><p id="msg" class="note"></p>
- <p class="note">SMS code login is not available yet.</p>`;
+ <p class="note">SMS code login is not available yet.</p><p class="flk"><a href="about.html">About</a><a href="privacy.html">Privacy</a></p>`;
  $('#m').classList.add('on');
  $('#sc').onclick=async()=>{const em=$('#em').value.trim();if(!em)return;const r=await sb.auth.signInWithOtp({email:em});if(r.error){$('#msg').textContent=r.error.message;return}
   $('#cd').innerHTML=`<div class="fld" style="margin-top:10px"><input id="ot" inputmode="numeric" placeholder="Code from email"></div><button class="btn" id="vb2">Verify</button>`;
