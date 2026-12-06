@@ -82,9 +82,9 @@ async function afterAuth(){closeM();await loadUser();acct();route()}
 async function signout(){await sb.auth.signOut();user=null;saved=new Set();applied=new Map();isAdmin=false;acct();location.hash='#/'}
 /* ---------- account pages ---------- */
 function menu(cur){return `<div class="wrap"><div class="menu">${[['me','Profile'],['saved','Saved'],['applied','Applied'],['alerts','Alerts']].concat(isAdmin?[['admin','Admin']]:[]).map(([k,t])=>`<a class="nb ${k==cur?'p':''}" href="#/${k}">${t}</a>`).join('')}<button class="nb" onclick="signout()">Sign out</button></div>`}
-async function profile(){const p=(await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data||{};
- app.innerHTML=menu('me')+`<div class="pg"><h2>Profile</h2><p class="note">Signed in as ${esc(user.email||user.phone||'')}</p><form id="pf">
- <div class="fld"><label>Full name</label><input name="name" value="${esc(p.name)}"></div><div class="fld"><label>Mobile number (not verified by SMS)</label><input name="phone" type="tel" value="${esc(p.phone)}"></div>
+async function profile(){const p=(await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data||{};const um=user.user_metadata||{};const nm0=p.name||um.full_name||um.name||'';p.name=nm0;
+ app.innerHTML=menu('me')+`<div class="pg"><div class="phd"><div class="av">${esc((nm0||user.email||'?')[0].toUpperCase())}</div><div><div class="pn">${esc(nm0||'Your profile')}</div><div class="note" style="margin:0">${esc(user.email||user.phone||'')}</div></div></div><form id="pf">
+ <div class="fld"><label>Full name</label><input name="name" autocomplete="name" value="${esc(p.name)}"></div><div class="fld"><label>Mobile number</label><input name="phone" type="tel" value="${esc(p.phone)}"></div>
  <div class="fld"><label>State</label><select name="state"><option value="">Select</option>${STATES.map(s=>`<option ${p.state==s?'selected':''}>${s}</option>`).join('')}</select></div>
  <div class="fld"><label>City</label><input name="city" value="${esc(p.city)}"></div><div class="fld"><label>Headline</label><input name="headline" value="${esc(p.headline)}" placeholder="e.g. Fresher, B.Com, Excel"></div>
  <div class="fld"><label>Resume (PDF, max 3 MB)${p.resume_path?' - uploaded':''}</label><input name="resume" type="file" accept=".pdf,.doc,.docx"></div>
