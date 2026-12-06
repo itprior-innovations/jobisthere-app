@@ -1,0 +1,115 @@
+const C=window.JIT||{},LIVE=!!(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&window.supabase);
+const sb=LIVE?supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY):null;
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATES=['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Delhi','Jammu and Kashmir','Ladakh','Chandigarh','Puducherry','Andaman and Nicobar Islands','Dadra and Nagar Haveli and Daman and Diu','Lakshadweep'];
+const CATS=['Government','Healthcare','Hospitality','IT','Manufacturing','Banking','Education','Sales','Retail','Driver','Office','Pharma','Other'];
+const days=d=>Math.max(0,Math.floor((Date.now()-new Date(d))/864e5)),ago=d=>{const n=days(d);return n==0?'Today':n==1?'1 day ago':n+' days ago'};
+let J=[],user=null,isAdmin=false,saved=new Set(),applied=new Map(),F={q:'',loc:'',cat:'',fresher:false,type:new Set(),sort:'new'};
+async function loadJobs(){
+ const td=new Date().toISOString().slice(0,10);
+ if(LIVE){const r=await sb.from('jobs').select('*').order('posted',{ascending:false});J=(r.data||[]).filter(j=>j.verified&&j.active!==false&&(!j.expires||j.expires>=td))}
+ else{const r=await (await fetch('jobs.json',{cache:'no-store'})).json();J=(r.jobs||[]).filter(j=>j.expires?j.expires>=td:days(j.posted)<=30)}
+ if(!LIVE)J.forEach(j=>{j.state=j.state||'Andhra Pradesh'});
+}
+async function loadUser(){
+ if(!LIVE)return;const s=await sb.auth.getSession();user=s.data.session?.user||null;saved=new Set();applied=new Map();isAdmin=false;
+ if(user){const [a,b,c]=await Promise.all([sb.from('saved_jobs').select('job_id'),sb.from('applied_jobs').select('job_id,status'),sb.from('admins').select('user_id')]);
+  (a.data||[]).forEach(x=>saved.add(x.job_id));(b.data||[]).forEach(x=>applied.set(x.job_id,x.status));isAdmin=!!(c.data||[]).length}
+}
+function acct(){const a=$('#acct');if(!LIVE){a.innerHTML='';return}
+ a.innerHTML=user?`<a class="nb" href="#/me">My JobIsThere</a>`:`<button class="nb p" onclick="signinModal()">Sign in</button>`}
+/* ---------- list ---------- */
+function filtered(){const f=F,q=f.q.toLowerCase().trim();
+ let l=J.filter(j=>(!q||(j.role+' '+j.employer+' '+j.category+' '+j.city).toLowerCase().includes(q))&&(!f.loc||(f.loc.startsWith('state:')?j.state==f.loc.slice(6):j.city==f.loc))&&(!f.cat||j.category==f.cat)&&(!f.fresher||j.fresher)&&(!f.type.size||f.type.has(j.type)));
+ l.sort(f.sort=='pay'?((a,b)=>(/\d/.test(b.pay||'')-/\d/.test(a.pay||''))||new Date(b.posted)-new Date(a.posted)):((a,b)=>new Date(b.posted)-new Date(a.posted)));return l}
+function card(j){return `<div class="card" onclick="openJob('${esc(j.id)}')"><div class="av">${esc((j.employer||'J')[0]).toUpperCase()}</div><div class="cb"><h3>${esc(j.role)}</h3><div class="emp">${esc(j.employer)}</div>
+<div class="meta"><span>${esc(j.city)}, ${esc(j.state)}</span><span>${j.pay?esc(j.pay):'Pay not stated'}</span><span>${esc(j.type)}</span><span>${esc(j.category)}</span></div>
+<div class="foot"><span>${ago(j.posted)}${j.fresher?'<span class="chip">Freshers</span>':''}${applied.has(j.id)?'<span class="chip" style="background:#eaf0ff;color:#0d1f4f">Applied</span>':''}</span><button class="vb" type="button">View details</button></div></div></div>`}
+function home(){
+ const states=STATES.filter(s=>J.some(j=>j.state==s));
+ const opts=states.map(st=>`<option value="state:${esc(st)}">All ${esc(st)}</option>`+[...new Set(J.filter(j=>j.state==st).map(j=>j.city))].sort().map(c=>`<option value="${esc(c)}">&nbsp;&nbsp;${esc(c)}</option>`).join('')).join('');
+ const types=[...new Set(J.map(j=>j.type))];
+ app.innerHTML=`<div class="hero"><div class="wrap"><h1>Find your next job in India</h1>
+ <form class="sbar" id="sf"><div class="f"><input id="q" value="${esc(F.q)}" placeholder="Job title, skill or employer"></div>
+ <div class="f"><select id="c"><option value="">All India</option>${opts}</select></div>
+ <div class="f"><select id="k"><option value="">All categories</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div><button type="submit">Search</button></form></div></div>
+ <div class="wrap"><button class="fbtn" id="fb">Filters</button><div class="layout"><aside class="side" id="side">
+ <div class="g"><h4>Experience</h4><label><input type="checkbox" id="fr" ${F.fresher?'checked':''}>Freshers welcome</label></div>
+ <div class="g"><h4>Job type</h4>${types.map(x=>`<label><input type="checkbox" data-t="${esc(x)}" ${F.type.has(x)?'checked':''}>${esc(x)}<span class="n">${J.filter(j=>j.type==x).length}</span></label>`).join('')}</div></aside>
+ <section><div class="head"><span><b id="cnt">-</b> jobs</span><span><select id="sort" style="border:1px solid var(--line);border-radius:8px;padding:6px"><option value="new">Newest first</option><option value="pay">Pay amount first</option></select>${user?` <button class="nb" onclick="saveAlert()">Alert me</button>`:''}</span></div>
+ <div id="list"></div></section></div></div>`;
+ $('#c').value=F.loc;$('#k').value=F.cat;$('#sort').value=F.sort;
+ const draw=()=>{F.q=$('#q').value;F.loc=$('#c').value;F.cat=$('#k').value;F.sort=$('#sort').value;const l=filtered();$('#cnt').textContent=l.length;
+  $('#list').innerHTML=l.length?l.map((j,i)=>`${i&&i%5==0?'<div class="ad" data-slot="inline"></div>':''}${card(j)}`).join(''):'<div class="empty">No jobs match. Try fewer filters. New verified jobs are added regularly.</div>'};
+ ['q','c','k','sort'].forEach(i=>$('#'+i).addEventListener('input',draw));$('#sf').onsubmit=e=>{e.preventDefault();draw()};
+ $('#fr').onchange=e=>{F.fresher=e.target.checked;draw()};document.querySelectorAll('[data-t]').forEach(e=>e.onchange=()=>{e.checked?F.type.add(e.dataset.t):F.type.delete(e.dataset.t);draw()});
+ $('#fb').onclick=()=>$('#side').classList.toggle('open');draw()}
+/* ---------- detail ---------- */
+async function cp(t,b){try{await navigator.clipboard.writeText(t)}catch(e){const i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}
+function openJob(id){const j=J.find(x=>x.id==id);if(!j)return;history.replaceState(null,'','#job-'+id);
+ const rows=[];[].concat(j.phone||[]).forEach(p=>rows.push(`<div class="ct"><div><small>Phone</small><b>${esc(p)}</b></div><a class="btn o sm" href="tel:${esc(p)}">Call</a><button class="btn o sm" onclick="cp('${esc(p)}',this)">Copy</button></div>`));
+ if(j.email)rows.push(`<div class="ct"><div><small>Email</small><b>${esc(j.email)}</b></div><a class="btn o sm" href="mailto:${esc(j.email)}?subject=${encodeURIComponent('Application: '+j.role)}">Email</a><button class="btn o sm" onclick="cp('${esc(j.email)}',this)">Copy</button></div>`);
+ const own=LIVE&&user;
+ $('#sheet').innerHTML=`<button class="x" onclick="closeM()" aria-label="Close">&times;</button><h2>${esc(j.role)}</h2><div class="emp">${esc(j.employer)}</div>
+ <dl class="kv"><dt>Location</dt><dd>${esc(j.city)}, ${esc(j.state)}</dd><dt>Pay</dt><dd>${j.pay?esc(j.pay):'Not stated'}</dd><dt>Job type</dt><dd>${esc(j.type)}</dd><dt>Category</dt><dd>${esc(j.category)}</dd><dt>Freshers</dt><dd>${j.fresher?'Welcome':'Experience preferred'}</dd>${j.deadline?`<dt>Date / last date</dt><dd>${esc(j.deadline)}</dd>`:''}<dt>Posted</dt><dd>${ago(j.posted)}</dd></dl>
+ ${j.description?`<p class="desc">${esc(j.description)}</p>`:''}${rows.length?`<h4 style="margin:6px 0">How to apply</h4>${rows.join('')}`:''}
+ ${j.link?`<p class="note"><a href="${esc(j.link)}" target="_blank" rel="noopener nofollow">Official site</a>${j.link2?` · <a href="${esc(j.link2)}" target="_blank" rel="noopener nofollow">Official notice (PDF)</a>`:''}</p>`:''}
+ ${LIVE?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn o sm" onclick="toggleSave('${esc(j.id)}',this)">${saved.has(j.id)?'Saved':'Save job'}</button><button class="btn o sm" onclick="markApplied('${esc(j.id)}',this)">${applied.has(j.id)?'Applied':'I applied'}</button></div>`:''}
+ ${j.notice?`<div class="warn"><b>Note.</b> ${esc(j.notice)}</div>`:''}<div class="warn"><b>Stay safe.</b> Never pay money for a job. Genuine employers do not ask for fees.</div>`;
+ $('#m').classList.add('on')}
+function closeM(){$('#m').classList.remove('on');if(location.hash.startsWith('#job-'))history.replaceState(null,'','#/')}
+$('#m').onclick=e=>{if(e.target.id=='m')closeM()};document.onkeydown=e=>{if(e.key=='Escape')closeM()};
+async function need(){if(user)return true;signinModal();return false}
+async function toggleSave(id,b){if(!await need())return;if(saved.has(id)){await sb.from('saved_jobs').delete().eq('job_id',id);saved.delete(id);b.textContent='Save job'}else{await sb.from('saved_jobs').insert({user_id:user.id,job_id:id});saved.add(id);b.textContent='Saved'}}
+async function markApplied(id,b){if(!await need())return;if(applied.has(id))return;await sb.from('applied_jobs').insert({user_id:user.id,job_id:id});applied.set(id,'Applied');b.textContent='Applied'}
+/* ---------- auth ---------- */
+function signinModal(){
+ $('#sheet').innerHTML=`<button class="x" onclick="closeM()">&times;</button><h2>Sign in</h2><p class="note">Optional. You can browse every job without signing in. Sign in to save jobs, track applications, store your profile and resume, and get alerts.</p>
+ <button class="gbtn" onclick="google()"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+ <div class="fld"><label>Or get a code by email</label><input id="em" type="email" placeholder="you@example.com"></div><button class="btn" id="sc">Send code</button><div id="cd"></div><p id="msg" class="note"></p>
+ <p class="note">Mobile number: you can add it to your profile. SMS code login is not available yet.</p>`;
+ $('#m').classList.add('on');
+ $('#sc').onclick=async()=>{const em=$('#em').value.trim();if(!em)return;const r=await sb.auth.signInWithOtp({email:em});if(r.error){$('#msg').textContent=r.error.message;return}
+  $('#cd').innerHTML=`<div class="fld" style="margin-top:10px"><input id="ot" inputmode="numeric" placeholder="Code from email"></div><button class="btn" id="vb2">Verify</button>`;
+  $('#vb2').onclick=async()=>{const v=await sb.auth.verifyOtp({email:em,token:$('#ot').value.trim(),type:'email'});if(v.error){$('#msg').textContent=v.error.message;return}await afterAuth()}}}
+async function google(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})}
+async function afterAuth(){closeM();await loadUser();acct();route()}
+async function signout(){await sb.auth.signOut();user=null;saved=new Set();applied=new Map();isAdmin=false;acct();location.hash='#/'}
+/* ---------- account pages ---------- */
+function menu(cur){return `<div class="wrap"><div class="menu">${[['me','Profile'],['saved','Saved'],['applied','Applied'],['alerts','Alerts']].concat(isAdmin?[['admin','Admin']]:[]).map(([k,t])=>`<a class="nb ${k==cur?'p':''}" href="#/${k}">${t}</a>`).join('')}<button class="nb" onclick="signout()">Sign out</button></div>`}
+async function profile(){const p=(await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle()).data||{};
+ app.innerHTML=menu('me')+`<div class="pg"><h2>Profile</h2><p class="note">Signed in as ${esc(user.email||user.phone||'')}</p><form id="pf">
+ <div class="fld"><label>Full name</label><input name="name" value="${esc(p.name)}"></div><div class="fld"><label>Mobile number (not verified by SMS)</label><input name="phone" type="tel" value="${esc(p.phone)}"></div>
+ <div class="fld"><label>State</label><select name="state"><option value="">Select</option>${STATES.map(s=>`<option ${p.state==s?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="fld"><label>City</label><input name="city" value="${esc(p.city)}"></div><div class="fld"><label>Headline</label><input name="headline" value="${esc(p.headline)}" placeholder="e.g. Fresher, B.Com, Excel"></div>
+ <div class="fld"><label>Resume (PDF, max 3 MB)${p.resume_path?' - uploaded':''}</label><input name="resume" type="file" accept=".pdf,.doc,.docx"></div>
+ <p class="note">We store only what you enter here. Only you can see it. Your resume is never sent to an employer by us. <a href="privacy.html">Privacy</a></p><button class="btn" type="submit">Save profile</button> <span id="msg" class="note"></span></form></div></div>`;
+ $('#pf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),file=f.get('resume');let path=p.resume_path||null;
+  if(file&&file.size){if(file.size>3*1048576){$('#msg').textContent='Resume is over 3 MB.';return}path=`${user.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g,'_')}`;const u=await sb.storage.from('resumes').upload(path,file);if(u.error){$('#msg').textContent=u.error.message;return}}
+  const r=await sb.from('profiles').upsert({user_id:user.id,name:f.get('name'),phone:f.get('phone'),state:f.get('state'),city:f.get('city'),headline:f.get('headline'),resume_path:path,updated_at:new Date().toISOString()});
+  $('#msg').textContent=r.error?r.error.message:'Saved.'}}
+function listPage(cur,title,ids,empty){const l=J.filter(j=>ids.has?ids.has(j.id):ids.includes(j.id));app.innerHTML=menu(cur)+`<h2 style="color:var(--navy)">${title}</h2>${l.length?l.map(card).join(''):`<div class="empty">${empty}</div>`}</div>`}
+async function alertsPage(){const a=(await sb.from('alerts').select('*').order('created_at',{ascending:false})).data||[];
+ app.innerHTML=menu('alerts')+`<div class="pg"><h2>Job alerts</h2><p class="note">Pick a search on the home page and tap "Alert me". Email delivery of alerts is switched on after launch.</p>${a.length?a.map(x=>`<div class="ct"><div><b>${esc(x.keyword||'Any job')}</b><small>${esc([x.state,x.city,x.category,x.fresher?'Freshers':''].filter(Boolean).join(' · ')||'All India')}</small></div><button class="btn o sm" onclick="delAlert(${x.id})">Delete</button></div>`).join(''):'<p class="empty">No alerts yet.</p>'}</div></div>`}
+async function saveAlert(){const loc=F.loc;await sb.from('alerts').insert({user_id:user.id,keyword:F.q||null,state:loc.startsWith('state:')?loc.slice(6):null,city:loc&&!loc.startsWith('state:')?loc:null,category:F.cat||null,fresher:F.fresher});alert('Alert saved for this search.')}
+async function delAlert(id){await sb.from('alerts').delete().eq('id',id);alertsPage()}
+async function adminPage(){if(!isAdmin){app.innerHTML='<div class="wrap"><div class="pg">Not allowed.</div></div>';return}
+ app.innerHTML=menu('admin')+`<div class="pg"><h2>Add verified job</h2><p class="note">Only add jobs checked against the official notice. Source link is required.</p><form id="jf">
+ ${[['id','ID (short, no spaces)',1],['role','Role',1],['employer','Employer (text only, no logo)',1],['city','City',1],['pay','Pay (only if stated)'],['phone','Phone(s), comma separated'],['email','Email'],['link','Official apply link'],['link2','Official notice link'],['deadline','Date / last date text'],['expires','Hide after (YYYY-MM-DD)'],['source_url','Source link (required)',1],['notice','Note']].map(([n,l,r])=>`<div class="fld"><label>${l}</label><input name="${n}" ${r?'required':''}></div>`).join('')}
+ <div class="fld"><label>State</label><select name="state">${STATES.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="fld"><label>Category</label><select name="category">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+ <div class="fld"><label>Type</label><select name="type"><option>Full time</option><option>Part time</option><option>Walk-in</option><option>Apprenticeship</option><option>Internship</option><option>Contract</option></select></div>
+ <div class="fld"><label>Description (as published)</label><textarea name="description" rows="6"></textarea></div><label><input type="checkbox" name="fresher"> Freshers welcome</label><br><label><input type="checkbox" name="verified" required> I checked this against the official source</label><br><br>
+ <button class="btn" type="submit">Publish</button> <span id="msg" class="note"></span></form></div></div>`;
+ $('#jf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),o=Object.fromEntries(f);o.fresher=!!f.get('fresher');o.verified=true;o.active=true;o.phone=o.phone?o.phone.split(',').map(s=>s.trim()).filter(Boolean):null;['pay','email','link','link2','deadline','expires','notice'].forEach(k=>{if(!o[k])o[k]=null});
+  const r=await sb.from('jobs').upsert(o);$('#msg').textContent=r.error?r.error.message:'Published.';if(!r.error){await loadJobs();e.target.reset()}}}
+/* ---------- router ---------- */
+async function route(){const h=location.hash.slice(1)||'/',m=h.match(/^job-(.+)/);const p=h.split('/')[1];window.scrollTo(0,0);
+ if(['me','saved','applied','alerts','admin'].includes(p)){if(!LIVE||!user){home();signinModal();return}
+  if(p=='me')return profile();if(p=='saved')return listPage('saved','Saved jobs',saved,'No saved jobs yet.');if(p=='applied')return listPage('applied','Applied jobs',[...applied.keys()],'You have not marked any job as applied.');if(p=='alerts')return alertsPage();return adminPage()}
+ home();if(m)openJob(m[1])}
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#job-')){if(!$('#list'))home();openJob(location.hash.slice(5))}else{closeM();route()}});
+let dip;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#inst').classList.add('on')});$('#ib').onclick=async()=>{dip&&dip.prompt();$('#inst').classList.remove('on')};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{app.innerHTML='<div class="wrap"><div class="empty">Loading jobs...</div></div>';
+ try{await loadJobs();await loadUser();if(LIVE)sb.auth.onAuthStateChange(async(ev)=>{if(ev=='SIGNED_IN'||ev=='SIGNED_OUT'){await loadUser();acct()}});acct();route()}catch(e){app.innerHTML='<div class="wrap"><div class="empty">Could not load jobs. Please refresh.</div></div>'}})();
