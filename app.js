@@ -110,16 +110,16 @@ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#job-')){
 let dip;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#inst').classList.add('on')});$('#ib').onclick=async()=>{dip&&dip.prompt();$('#inst').classList.remove('on')};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{app.innerHTML='<div class="wrap"><div class="empty">Loading jobs...</div></div>';
- try{await loadJobs();await loadUser();if(LIVE)sb.auth.onAuthStateChange((ev)=>{if(ev=='SIGNED_IN'||ev=='SIGNED_OUT'){setTimeout(async()=>{await loadUser();acct();if(ev=='SIGNED_IN')welcome()},0)}});acct();route()}catch(e){app.innerHTML='<div class="wrap"><div class="empty">Could not load jobs. Please refresh.</div></div>'}})();
+ const fresh=location.search.includes('code=');try{await loadJobs();await loadUser();if(LIVE)sb.auth.onAuthStateChange((ev)=>{if(ev=='SIGNED_IN'||ev=='SIGNED_OUT'){setTimeout(async()=>{await loadUser();acct();if(ev=='SIGNED_IN')welcome(true)},0)}});acct();route();if(user)welcome(fresh)}catch(e){app.innerHTML='<div class="wrap"><div class="empty">Could not load jobs. Please refresh.</div></div>'}})();
 
 /* ---------- welcome + phone step ---------- */
 function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',3500)}
 let welcomed=false;
-async function welcome(){if(welcomed||!user)return;welcomed=true;
+async function welcome(fresh){if(welcomed||!user)return;welcomed=true;
  if(location.search.includes('code=')||location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+(location.hash.startsWith('#job-')?location.hash:'#/'));
- toast('Signed in as '+(user.email||''));
+ if(fresh)toast('Signed in as '+(user.email||''));if(sessionStorage.jitph)return;
  const p=(await sb.from('profiles').select('phone').eq('user_id',user.id).maybeSingle()).data;
- if(!p||!p.phone)phoneStep()}
+ if(!p||!p.phone){sessionStorage.jitph=1;phoneStep()}}
 function phoneStep(){$('#sheet').innerHTML=`<button class="x" onclick="closeM()" aria-label="Close">&times;</button><h2>One last step</h2><p class="note">Add your mobile number so we can reach you about jobs.</p>
  <div class="fld"><label>Mobile number</label><input id="phn" type="tel" inputmode="numeric" placeholder="10-digit number" autocomplete="tel-national"></div>
  <p class="note">We use your number only to contact you about jobs on JobIsThere. We do not sell it or show it to anyone else.</p>
