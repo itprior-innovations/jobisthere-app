@@ -1,5 +1,5 @@
 const C=window.JIT||{},LIVE=!!(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&window.supabase);
-const sb=LIVE?supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY):null;
+const sb=LIVE?supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true}}):null;
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATES=['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Delhi','Jammu and Kashmir','Ladakh','Chandigarh','Puducherry','Andaman and Nicobar Islands','Dadra and Nagar Haveli and Daman and Diu','Lakshadweep'];
@@ -48,23 +48,20 @@ function home(){
 /* ---------- detail ---------- */
 async function cp(t,b){try{await navigator.clipboard.writeText(t)}catch(e){const i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}
 function openJob(id){const j=J.find(x=>x.id==id);if(!j)return;history.replaceState(null,'','#job-'+id);
- const rows=[];[].concat(j.phone||[]).forEach(p=>rows.push(`<div class="ct"><div><small>Phone</small><b>${esc(p)}</b></div><a class="btn o sm" href="tel:${esc(p)}">Call</a><button class="btn o sm" onclick="cp('${esc(p)}',this)">Copy</button></div>`));
- if(j.email)rows.push(`<div class="ct"><div><small>Email</small><b>${esc(j.email)}</b></div><a class="btn o sm" href="mailto:${esc(j.email)}?subject=${encodeURIComponent('Application: '+j.role)}">Email</a><button class="btn o sm" onclick="cp('${esc(j.email)}',this)">Copy</button></div>`);
- const own=LIVE&&user;
-const ph=[].concat(j.phone||[]);const act=[];
- if(j.link)act.push(`<a class="btn" id="ap" href="${esc(j.link)}" target="_blank" rel="noopener nofollow">Apply</a>`);
- if(ph[0])act.push(`<a class="btn o" id="cl" href="tel:${esc(ph[0])}">Call</a>`);
- if(j.email)act.push(`<a class="btn o" id="em2" href="mailto:${esc(j.email)}?subject=${encodeURIComponent('Application: '+j.role)}">Email</a>`);
- const nocon=(!ph.length&&!j.email)?`<p class="note" id="nocon">No phone or email is published for this job. Use Apply to go to the official page.</p>`:'';
+ const ph=[].concat(j.phone||[]),mail=j.email?`mailto:${esc(j.email)}?subject=${encodeURIComponent('Application: '+j.role)}`:'';
+ const opt=[];
+ if(j.link)opt.push(`<div class="ho"><div class="hl">Apply online</div><a class="btn" id="ap" href="${esc(j.link)}" target="_blank" rel="noopener nofollow">Open the official page</a></div>`);
+ ph.forEach(p=>opt.push(`<div class="ho"><div class="hl">Call</div><a class="btn o" href="tel:${esc(p)}">Call ${esc(p)}</a><button class="cpy" onclick="cp('${esc(p)}',this)">Copy number</button></div>`));
+ if(j.email)opt.push(`<div class="ho"><div class="hl">Email your CV</div><a class="btn o" href="${mail}">${esc(j.email)}</a><button class="cpy" onclick="cp('${esc(j.email)}',this)">Copy email</button></div>`);
+ const how=opt.length?`<div class="how" id="how"><h4>How to apply</h4>${opt.join('')}${(!ph.length&&!j.email)?`<p class="note" id="nocon">No phone or email is published for this job. Apply on the official page.</p>`:''}</div>`:`<div class="how"><h4>How to apply</h4><p class="note" id="nocon">No apply link, phone or email is published for this job.</p></div>`;
  $('#sheet').innerHTML=`<button class="x" onclick="closeM()" aria-label="Close">&times;</button><h2>${esc(j.role)}</h2><div class="emp">${esc(j.employer)}</div>
- <div class="acts">${act.join('')}</div>${nocon}
+ ${how}
  <dl class="kv"><dt>Location</dt><dd>${esc(j.city)}, ${esc(j.state)}</dd><dt>Pay</dt><dd>${j.pay?esc(j.pay):'Not stated'}</dd><dt>Job type</dt><dd>${esc(j.type)}</dd><dt>Category</dt><dd>${esc(j.category)}</dd><dt>Freshers</dt><dd>${j.fresher?'Welcome':'Experience preferred'}</dd>${j.deadline?`<dt>Date / last date</dt><dd>${esc(j.deadline)}</dd>`:''}<dt>Posted</dt><dd>${ago(j.posted)}</dd></dl>
- ${rows.length?`<h4 style="margin:6px 0">Contact</h4>${rows.join('')}`:''}
  ${j.link2?`<p class="note"><a href="${esc(j.link2)}" target="_blank" rel="noopener nofollow">Official notice (PDF)</a></p>`:''}
  ${j.description?`<details class="dsc"><summary>Show full description</summary><p class="desc">${esc(j.description)}</p></details>`:''}
  ${LIVE?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn o sm" onclick="toggleSave('${esc(j.id)}',this)">${saved.has(j.id)?'Saved':'Save job'}</button><button class="btn o sm" onclick="markApplied('${esc(j.id)}',this)">${applied.has(j.id)?'Applied':'I applied'}</button></div>`:''}
  ${j.notice?`<div class="warn"><b>Note.</b> ${esc(j.notice)}</div>`:''}<div class="warn"><b>Stay safe.</b> Never pay money for a job. Genuine employers do not ask for fees.</div>`;
- $('#m').classList.add('on')}
+ $('#sheet').scrollTop=0;$('#m').classList.add('on')}
 function closeM(){$('#m').classList.remove('on');if(location.hash.startsWith('#job-'))history.replaceState(null,'','#/')}
 $('#m').onclick=e=>{if(e.target.id=='m')closeM()};document.onkeydown=e=>{if(e.key=='Escape')closeM()};
 async function need(){if(user)return true;signinModal();return false}
@@ -91,7 +88,7 @@ async function profile(){const p=(await sb.from('profiles').select('*').eq('user
  <div class="fld"><label>State</label><select name="state"><option value="">Select</option>${STATES.map(s=>`<option ${p.state==s?'selected':''}>${s}</option>`).join('')}</select></div>
  <div class="fld"><label>City</label><input name="city" value="${esc(p.city)}"></div><div class="fld"><label>Headline</label><input name="headline" value="${esc(p.headline)}" placeholder="e.g. Fresher, B.Com, Excel"></div>
  <div class="fld"><label>Resume (PDF, max 3 MB)${p.resume_path?' - uploaded':''}</label><input name="resume" type="file" accept=".pdf,.doc,.docx"></div>
- <p class="note">We store only what you enter here. Only you can see it. Your resume is never sent to an employer by us. <a href="privacy.html">Privacy</a></p><button class="btn" type="submit">Save profile</button> <span id="msg" class="note"></span></form></div></div>`;
+ <p class="note">We store only what you enter here. Only you and JobIsThere staff can see it. Your resume is never sent to an employer by us. <a href="privacy.html">Privacy</a></p><button class="btn" type="submit">Save profile</button> <span id="msg" class="note"></span></form></div></div>`;
  $('#pf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),file=f.get('resume');let path=p.resume_path||null;
   if(file&&file.size){if(file.size>3*1048576){$('#msg').textContent='Resume is over 3 MB.';return}path=`${user.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g,'_')}`;const u=await sb.storage.from('resumes').upload(path,file);if(u.error){$('#msg').textContent=u.error.message;return}}
   const r=await sb.from('profiles').upsert({user_id:user.id,name:f.get('name'),phone:f.get('phone'),state:f.get('state'),city:f.get('city'),headline:f.get('headline'),resume_path:path,updated_at:new Date().toISOString()});
@@ -113,4 +110,21 @@ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#job-')){
 let dip;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#inst').classList.add('on')});$('#ib').onclick=async()=>{dip&&dip.prompt();$('#inst').classList.remove('on')};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{app.innerHTML='<div class="wrap"><div class="empty">Loading jobs...</div></div>';
- try{await loadJobs();await loadUser();if(LIVE)sb.auth.onAuthStateChange(async(ev)=>{if(ev=='SIGNED_IN'||ev=='SIGNED_OUT'){await loadUser();acct()}});acct();route()}catch(e){app.innerHTML='<div class="wrap"><div class="empty">Could not load jobs. Please refresh.</div></div>'}})();
+ try{await loadJobs();await loadUser();if(LIVE)sb.auth.onAuthStateChange((ev)=>{if(ev=='SIGNED_IN'||ev=='SIGNED_OUT'){setTimeout(async()=>{await loadUser();acct();if(ev=='SIGNED_IN')welcome()},0)}});acct();route()}catch(e){app.innerHTML='<div class="wrap"><div class="empty">Could not load jobs. Please refresh.</div></div>'}})();
+
+/* ---------- welcome + phone step ---------- */
+function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',3500)}
+let welcomed=false;
+async function welcome(){if(welcomed||!user)return;welcomed=true;
+ if(location.search.includes('code=')||location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+(location.hash.startsWith('#job-')?location.hash:'#/'));
+ toast('Signed in as '+(user.email||''));
+ const p=(await sb.from('profiles').select('phone').eq('user_id',user.id).maybeSingle()).data;
+ if(!p||!p.phone)phoneStep()}
+function phoneStep(){$('#sheet').innerHTML=`<button class="x" onclick="closeM()" aria-label="Close">&times;</button><h2>One last step</h2><p class="note">Add your mobile number so we can reach you about jobs.</p>
+ <div class="fld"><label>Mobile number</label><input id="phn" type="tel" inputmode="numeric" placeholder="10-digit number" autocomplete="tel-national"></div>
+ <p class="note">We use your number only to contact you about jobs on JobIsThere. We do not sell it or show it to anyone else.</p>
+ <button class="btn" id="phs">Save number</button> <button class="btn o" onclick="closeM()">Not now</button><p id="phm" class="note"></p>`;
+ $('#m').classList.add('on');
+ $('#phs').onclick=async()=>{let v=$('#phn').value.replace(/[\s-]/g,'').replace(/^(\+91|0)/,'');if(!/^[6-9]\d{9}$/.test(v)){$('#phm').textContent='Enter a valid 10-digit Indian mobile number.';return}
+  const r=await sb.from('profiles').upsert({user_id:user.id,phone:'+91'+v,updated_at:new Date().toISOString()});
+  if(r.error){$('#phm').textContent='Could not save. Please try again.';return}closeM();toast('Number saved')}}
