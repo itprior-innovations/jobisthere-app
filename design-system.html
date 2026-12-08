@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JobIsThere Design System</title>
+<style>:root{--blue:#275df5;--navy:#0d1f4f;--orange:#f57c00;--bg:#f5f6fa;--ink:#1b2236;--mut:#5d667c;--line:#e3e7f0}*{box-sizing:border-box}body{margin:0;font:15px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}</style>
+<link rel="stylesheet" href="ds.css"></head><body>
+<div style="max-width:960px;margin:auto;padding:20px 14px 60px">
+<h1 style="color:var(--navy)">JobIsThere Design System v1</h1><p style="color:var(--mut)">Tokens and components used across the portal. One source: <code>ds.css</code>.</p>
+<h2>Color</h2><div style="display:flex;flex-wrap:wrap;gap:8px"><script>[['blue-500','#275df5'],['blue-600','#1f4bd0'],['blue-100','#dfe8ff'],['navy-900','#0d1f4f'],['orange-500','#f57c00'],['ink','#1b2236'],['mut','#5d667c'],['ok','#17702f'],['err','#b3261e']].forEach(c=>document.write(`<div style="width:104px"><div style="height:48px;border-radius:8px;background:${c[1]};border:1px solid #e3e7f0"></div><small>${c[0]}<br>${c[1]}</small></div>`))</script></div>
+<h2>Type and space</h2><p style="font-size:24px;margin:0">24 Heading</p><p style="font-size:17px;margin:0">17 Title</p><p style="margin:0">15 Body</p><p style="font-size:13px;margin:0;color:var(--mut)">13 Meta &middot; 12 Caption. Space steps: 4, 8, 12, 16, 24, 32.</p>
+<h2>Buttons</h2><p><button class="btn" style="background:var(--orange);color:#fff;border:0;border-radius:24px;padding:11px 22px;font-weight:700">Primary action</button> <button class="btn o" style="background:#fff;color:var(--blue);border:1px solid var(--blue);border-radius:24px;padding:11px 22px;font-weight:700">Secondary</button> <button class="btn" disabled style="background:var(--orange);color:#fff;border:0;border-radius:24px;padding:11px 22px;font-weight:700">Disabled</button></p>
+<h2>Chips and badges</h2><p><button class="fchip">Hyderabad &times;</button><button class="fchip">Freshers &times;</button> <span style="background:#e8f6ee;color:#17702f;border-radius:99px;padding:2px 10px;font-weight:600;font-size:12px">Verified</span></p>
+<h2>Skeleton</h2><div class="skc"><div class="a sk"></div><div class="b"><div class="l sk" style="width:70%"></div><div class="l sk" style="width:40%"></div></div></div>
+<h2>UX laws applied</h2>
+<table style="border-collapse:collapse;width:100%;background:#fff"><tr style="text-align:left;background:#eef3ff"><th style="padding:8px">Law or principle</th><th style="padding:8px">How the portal applies it</th></tr>
+<script>[
+['Fitts\'s Law','Primary controls at least 44px on touch; Apply and Show jobs sit in the bottom thumb zone.'],
+['Hick\'s Law','Filters grouped and collapsed into one bottom sheet; five lines per job card.'],
+['Miller\'s Law','Cards limited to title, employer, place, pay and type. Similar jobs capped at 4.'],
+['Jakob\'s Law','Search bar on top, filter chips, bottom tab bar and bottom sheet, as in common job apps.'],
+['Doherty Threshold','Skeleton cards show instantly; the list pages 20 at a time.'],
+['Law of Proximity and Common Region','Filters grouped in bordered sections; contact options grouped in one How to apply card.'],
+['Law of Similarity','One chip style for every active filter; one button style per action level.'],
+['Zeigarnik Effect','Phone-number step can be resumed; saved jobs and applied status persist.'],
+['Peak-End Rule','Toast confirms sign-in and saving the phone number (more confirmations planned with the apply flow).'],
+['Tesler\'s Law','Complexity moved to the system: verification, expiry and contact checks are done before a job appears.'],
+['Postel\'s Law','Phone input accepts +91, 0 and spaces; keyword search accepts any word order.'],
+['Visibility of system status','Filter count on the Show jobs button; skeleton while loading; aria-busy.'],
+['Accessibility (WCAG 2.2)','Visible focus ring, labelled controls, reduced-motion support, aria-expanded on the filter button.']
+].forEach(r=>document.write(`<tr><td style="padding:8px;border-top:1px solid #e3e7f0;font-weight:600">${r[0]}</td><td style="padding:8px;border-top:1px solid #e3e7f0">${r[1]}</td></tr>`))</script></table>
+<p style="color:var(--mut);font-size:13px">Research notes: job apps keep cards to about five lines and use bottom sheets for filters and apply (sources: dpopstudio.co finjob mobile job feed write-up; LinkedIn job page redesign case study).</p>
+</div></body></html>
