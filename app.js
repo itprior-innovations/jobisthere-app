@@ -94,8 +94,9 @@ function signinModal(gate){
  <div class="fld"><label>Or get a code by email</label><input id="em" type="email" placeholder="you@example.com"></div><button class="btn" id="sc">Send code</button><div id="cd"></div><p id="msg" class="note"></p>
  <p class="note">SMS code login is not available yet.</p><p class="flk"><a href="about.html">About</a><a href="privacy.html">Privacy</a></p>`;
  $('#m').classList.add('on');
- $('#sc').onclick=async()=>{const em=$('#em').value.trim();if(!em)return;const r=await sb.auth.signInWithOtp({email:em});if(r.error){$('#msg').textContent=r.error.message;return}
-  $('#cd').innerHTML=`<div class="fld" style="margin-top:10px"><input id="ot" inputmode="numeric" placeholder="Code from email"></div><button class="btn" id="vb2">Verify</button>`;
+ $('#sc').onclick=async()=>{const em=$('#em').value.trim();if(!em)return;const sb0=$('#sc');sb0.disabled=true;$('#msg').textContent='Sending code...';const r=await sb.auth.signInWithOtp({email:em});sb0.disabled=false;if(r.error){const lim=/rate|seconds|too many|429/i.test(r.error.message+(r.error.status||''));$('#msg').className='er';$('#msg').textContent=lim?'We have sent too many codes to this address recently. Please wait an hour or use Continue with Google.':'Could not send the code: '+r.error.message;return}
+  $('#msg').className='ok';$('#msg').setAttribute('role','status');$('#msg').textContent='Code sent to '+em+'. Check Inbox and Spam. It can take a minute.';
+  $('#cd').innerHTML=`<div class="fld" style="margin-top:10px"><input id="ot" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from email"></div><button class="btn" id="vb2">Verify</button>`;
   $('#vb2').onclick=async()=>{const v=await sb.auth.verifyOtp({email:em,token:$('#ot').value.trim(),type:'email'});if(v.error){$('#msg').textContent=v.error.message;return}await afterAuth()}}}
 async function google(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})}
 async function afterAuth(){closeM();await loadUser();acct();route()}
